@@ -1,0 +1,46 @@
+# Gitignore for Report Maker project
+
+# PDFs (large generated reports)
+*.pdf
+
+# Temp outputs and charts
+*outputs*/
+temp_charts/
+gepl_temp*/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# VSCode
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Large Excel outputs if needed, but keeping input .xlsx as data deps
+# *.xlsx generated ones are in excluded dirs

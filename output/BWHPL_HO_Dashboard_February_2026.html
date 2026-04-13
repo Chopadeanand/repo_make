@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>HO Executive Dashboard — February 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+:root{
+  --bg-page:#0D1117;--bg-card:#161B22;--bg-inner:#1C2333;
+  --border:#30363D;--grid:#21262D;
+  --cyan:#38BDF8;--coral:#FB7185;--green:#34D399;
+  --amber:#FBBF24;--red:#F87171;--text:#E6EDF3;--muted:#8B949E;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px}
+body{background:var(--bg-page);color:var(--text);font-family:'Inter','Segoe UI',system-ui,sans-serif;min-height:100vh}
+
+/* topbar */
+.topbar{background:var(--bg-card);border-bottom:1px solid var(--border);padding:0 2rem;
+  display:flex;align-items:center;justify-content:space-between;height:60px;
+  position:sticky;top:0;z-index:100}
+.tb-brand{display:flex;align-items:center;gap:12px}
+.tb-dot{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.tb-brand h1{font-size:1rem;font-weight:700;letter-spacing:.03em}
+.tb-badge{background:var(--bg-inner);border:1px solid var(--border);border-radius:6px;
+  padding:4px 14px;font-size:.73rem;color:var(--muted)}
+.tb-badge span{color:var(--cyan);font-weight:600}
+
+/* nav */
+.nav-tabs{display:flex;gap:2px;background:var(--bg-card);border-bottom:1px solid var(--border);
+  padding:0 2rem;overflow-x:auto;scrollbar-width:none}
+.nav-tab{padding:11px 18px;font-size:.78rem;font-weight:600;color:var(--muted);cursor:pointer;
+  border:none;border-bottom:2px solid transparent;background:none;white-space:nowrap;
+  transition:color .15s,border-color .15s}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+
+/* pages */
+.page{display:none;padding:1.5rem 2rem 3rem;animation:fadeIn .2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* kpi strip */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:1rem;margin-bottom:1.5rem}
+.kpi-card{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;
+  padding:1.2rem 1.4rem;position:relative;overflow:hidden;transition:border-color .2s}
+.kpi-card:hover{border-color:var(--accent,var(--cyan))}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;
+  background:var(--accent,var(--cyan));border-radius:10px 0 0 10px}
+.kpi-label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--muted);margin-bottom:.4rem}
+.kpi-value{font-size:2rem;font-weight:800;line-height:1;margin-bottom:.25rem;
+  color:var(--accent,var(--cyan))}
+.kpi-sub{font-size:.7rem;color:var(--muted)}
+.kpi-delta{font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:4px;
+  display:inline-block;margin-top:.35rem}
+.kpi-delta.up{background:rgba(52,211,153,.15);color:var(--green)}
+.kpi-delta.down{background:rgba(248,113,113,.15);color:var(--red)}
+
+/* grids */
+.g1{margin-bottom:1rem}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1rem}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+
+/* chart card */
+.cc{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;
+  padding:1.2rem 1.4rem 1rem}
+.cc-hdr{display:flex;align-items:flex-start;gap:10px;margin-bottom:.9rem}
+.cc-bar{width:3px;min-height:36px;border-radius:2px;background:var(--cyan);flex-shrink:0;margin-top:2px}
+.cc-title{font-size:.88rem;font-weight:700;color:var(--text);line-height:1.3}
+.cc-sub{font-size:.7rem;color:var(--muted);margin-top:2px}
+.cc-wrap{background:var(--bg-inner);border-radius:8px;padding:.8rem .8rem .5rem;position:relative}
+
+/* division header */
+.div-hdr{display:flex;align-items:center;gap:12px;margin-bottom:1rem;
+  padding-bottom:.75rem;border-bottom:1px solid var(--border)}
+.div-icon{font-size:1.5rem}
+.div-title-text{font-size:1.05rem;font-weight:700}
+.div-pills{margin-left:auto;display:flex;gap:.4rem;flex-wrap:wrap}
+.pill{padding:3px 11px;border-radius:20px;font-size:.74rem;font-weight:700;
+  border:1px solid currentColor;white-space:nowrap}
+
+/* table */
+.dt{width:100%;border-collapse:collapse;font-size:.78rem}
+.dt th{background:var(--bg-inner);color:var(--muted);font-weight:600;padding:9px 12px;
+  text-align:left;border-bottom:1px solid var(--border);font-size:.7rem;
+  text-transform:uppercase;letter-spacing:.05em}
+.dt td{padding:8px 12px;border-bottom:1px solid var(--grid);color:var(--text)}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:rgba(255,255,255,.025)}
+.bp{display:inline-block;padding:2px 9px;border-radius:12px;font-size:.7rem;
+  font-weight:700;border:1px solid currentColor}
+
+/* insight */
+.insight{background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.2);
+  border-left:3px solid var(--cyan);border-radius:8px;
+  padding:.9rem 1.2rem;margin-bottom:1.2rem;font-size:.82rem;line-height:1.75}
+.insight strong{color:var(--cyan)}
+
+/* section divider */
+.sdiv{border:none;border-top:1px solid var(--border);margin:1.5rem 0}
+
+/* footer */
+.footer{text-align:center;padding:2rem;font-size:.72rem;color:var(--muted);
+  border-top:1px solid var(--border);margin-top:2rem}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tb-brand">
+    <div class="tb-dot"></div>
+    <h1>BWHPL Technical Audit &nbsp;—&nbsp; HO Executive Dashboard</h1>
+  </div>
+  <div class="tb-badge"><span>February 2026</span> &nbsp;·&nbsp; NH-7 km 224–276 &nbsp;·&nbsp; HO only</div>
+</header>
+
+<nav class="nav-tabs">
+  <button class="nav-tab active" data-page="overview">📊 Overview</button>
+  <button class="nav-tab" data-page="trends">📈 Trends</button>
+  <button class="nav-tab" data-page="divisions">🏗 All Divisions</button>
+  <button class="nav-tab" data-page="div_RDW">🛣️ Roadway</button>
+<button class="nav-tab" data-page="div_STR">🏗️ Structures</button>
+<button class="nav-tab" data-page="div_RSF">🚧 Road Signage & Furniture</button>
+<button class="nav-tab" data-page="div_PRF">🏢 Project Facilities</button>
+<button class="nav-tab" data-page="div_LND">🌿 Landscaping</button>
+
+</nav>
+
+<!-- ══ OVERVIEW ══════════════════════════════════════════════════════════ -->
+<div class="page active" id="page_overview">
+  
+<div class="insight">
+  💡 &nbsp;HO Rating <strong>decreased by +0.33</strong> vs previous month. 
+  Project HO for <strong>February 2026</strong>: <strong>8.49</strong> (Good). &nbsp;
+  Best: <strong>Road Signage & Furniture</strong> (9.63). &nbsp;
+  Needs attention: <strong>Landscaping</strong> (6.67). &nbsp;
+  <strong>90.8%</strong> of 6,041 observations rated 10.
+</div>
+  
+<div class="kpi-strip">
+  <div class="kpi-card" style="--accent:#FBBF24">
+    <div class="kpi-label">HO Project Rating</div>
+    <div class="kpi-value">8.49</div>
+    <div class="kpi-sub">Good — February 2026</div>
+    <div class="kpi-delta down">▼ 0.33 vs prev month</div>
+  </div>
+  
+  <div class="kpi-card" style="--accent:#34D399">
+    <div class="kpi-label">Best Division</div>
+    <div class="kpi-value" style="font-size:1.25rem">🚧 Road Signage & Furniture</div>
+    <div class="kpi-sub">HO: 9.63 — Excellent</div>
+  </div>
+  <div class="kpi-card" style="--accent:#F87171">
+    <div class="kpi-label">Lowest Division</div>
+    <div class="kpi-value" style="font-size:1.25rem">🌿 Landscaping</div>
+    <div class="kpi-sub">HO: 6.67 — Fair</div>
+  </div>
+  <div class="kpi-card" style="--accent:#38BDF8">
+    <div class="kpi-label">Total Observations</div>
+    <div class="kpi-value" style="font-size:1.6rem">6,041</div>
+    <div class="kpi-sub">Rating 10: 5,485 &nbsp;·&nbsp; Rtg 1: 286 &nbsp;·&nbsp; 90.8% excellent</div>
+  </div>
+</div>
+  <div class="g2">
+    
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Overall Rating Trend</div><div class="cc-sub">Month-over-month — February 2026</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="proj_trend" height="270"></canvas></div>
+</div>
+    
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Category Ratings</div><div class="cc-sub">HO only — February 2026</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="cat_bar" height="270"></canvas></div>
+</div>
+  </div>
+  <div class="g2">
+    
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Rating Distribution</div><div class="cc-sub">Rating 10 / 5 / 1 breakdown</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="donut" height="280"></canvas></div>
+</div>
+    
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">SPV vs HO Divergence</div><div class="cc-sub">Green = SPV higher, Red = HO higher</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="divergence" height="280"></canvas></div>
+</div>
+  </div>
+  
+<div class="cc" style="margin-top:1rem">
+  <div class="cc-hdr"><div class="cc-bar"></div>
+    <div><div class="cc-title">Division Rating Summary</div>
+    <div class="cc-sub">February 2026</div></div>
+  </div>
+  <table class="dt">
+    <thead><tr><th>Division</th><th>HO Rating</th><th>Status</th></tr></thead>
+    <tbody><tr>
+          <td>🚧 Road Signage & Furniture</td>
+          <td><strong style="color:#34D399;font-size:1.05em">9.63</strong></td>
+          
+          <td><span class="bp" style="color:#34D399;border-color:#34D399">Excellent</span></td>
+        </tr><tr>
+          <td>🏗️ Structures</td>
+          <td><strong style="color:#34D399;font-size:1.05em">9.45</strong></td>
+          
+          <td><span class="bp" style="color:#34D399;border-color:#34D399">Excellent</span></td>
+        </tr><tr>
+          <td>🛣️ Roadway</td>
+          <td><strong style="color:#34D399;font-size:1.05em">9.35</strong></td>
+          
+          <td><span class="bp" style="color:#34D399;border-color:#34D399">Excellent</span></td>
+        </tr><tr>
+          <td>🏢 Project Facilities</td>
+          <td><strong style="color:#F87171;font-size:1.05em">6.96</strong></td>
+          
+          <td><span class="bp" style="color:#F87171;border-color:#F87171">Fair</span></td>
+        </tr><tr>
+          <td>🌿 Landscaping</td>
+          <td><strong style="color:#F87171;font-size:1.05em">6.67</strong></td>
+          
+          <td><span class="bp" style="color:#F87171;border-color:#F87171">Fair</span></td>
+        </tr></tbody>
+  </table>
+</div>
+</div>
+
+<!-- ══ TRENDS ════════════════════════════════════════════════════════════ -->
+<div class="page" id="page_trends">
+  <div class="g1">
+    
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Category Trend — All Divisions</div><div class="cc-sub">HO ratings across all months</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="multi_trend" height="340"></canvas></div>
+</div>
+  </div>
+  <div class="g1">
+    
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Overall Project Trend</div><div class="cc-sub">HO vs SPV month over month</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="proj_trend2" height="280"></canvas></div>
+</div>
+  </div>
+</div>
+
+<!-- ══ ALL DIVISIONS ═════════════════════════════════════════════════════ -->
+<div class="page" id="page_divisions">
+  
+<div class="kpi-strip">
+  <div class="kpi-card" style="--accent:#FBBF24">
+    <div class="kpi-label">HO Project Rating</div>
+    <div class="kpi-value">8.49</div>
+    <div class="kpi-sub">Good — February 2026</div>
+    <div class="kpi-delta down">▼ 0.33 vs prev month</div>
+  </div>
+  
+  <div class="kpi-card" style="--accent:#34D399">
+    <div class="kpi-label">Best Division</div>
+    <div class="kpi-value" style="font-size:1.25rem">🚧 Road Signage & Furniture</div>
+    <div class="kpi-sub">HO: 9.63 — Excellent</div>
+  </div>
+  <div class="kpi-card" style="--accent:#F87171">
+    <div class="kpi-label">Lowest Division</div>
+    <div class="kpi-value" style="font-size:1.25rem">🌿 Landscaping</div>
+    <div class="kpi-sub">HO: 6.67 — Fair</div>
+  </div>
+  <div class="kpi-card" style="--accent:#38BDF8">
+    <div class="kpi-label">Total Observations</div>
+    <div class="kpi-value" style="font-size:1.6rem">6,041</div>
+    <div class="kpi-sub">Rating 10: 5,485 &nbsp;·&nbsp; Rtg 1: 286 &nbsp;·&nbsp; 90.8% excellent</div>
+  </div>
+</div>
+  
+<div class="cc" style="margin-top:1rem">
+  <div class="cc-hdr"><div class="cc-bar"></div>
+    <div><div class="cc-title">Division Rating Summary</div>
+    <div class="cc-sub">February 2026</div></div>
+  </div>
+  <table class="dt">
+    <thead><tr><th>Division</th><th>HO Rating</th><th>Status</th></tr></thead>
+    <tbody><tr>
+          <td>🚧 Road Signage & Furniture</td>
+          <td><strong style="color:#34D399;font-size:1.05em">9.63</strong></td>
+          
+          <td><span class="bp" style="color:#34D399;border-color:#34D399">Excellent</span></td>
+        </tr><tr>
+          <td>🏗️ Structures</td>
+          <td><strong style="color:#34D399;font-size:1.05em">9.45</strong></td>
+          
+          <td><span class="bp" style="color:#34D399;border-color:#34D399">Excellent</span></td>
+        </tr><tr>
+          <td>🛣️ Roadway</td>
+          <td><strong style="color:#34D399;font-size:1.05em">9.35</strong></td>
+          
+          <td><span class="bp" style="color:#34D399;border-color:#34D399">Excellent</span></td>
+        </tr><tr>
+          <td>🏢 Project Facilities</td>
+          <td><strong style="color:#F87171;font-size:1.05em">6.96</strong></td>
+          
+          <td><span class="bp" style="color:#F87171;border-color:#F87171">Fair</span></td>
+        </tr><tr>
+          <td>🌿 Landscaping</td>
+          <td><strong style="color:#F87171;font-size:1.05em">6.67</strong></td>
+          
+          <td><span class="bp" style="color:#F87171;border-color:#F87171">Fair</span></td>
+        </tr></tbody>
+  </table>
+</div>
+</div>
+
+<!-- ══ DIVISION DETAIL PAGES ═════════════════════════════════════════════ -->
+<div class="page" id="page_div_RDW">
+<div class="div-hdr">
+  <span class="div-icon">🛣️</span>
+  <div>
+    <div class="div-title-text">Roadway</div>
+    <div style="font-size:.74rem;color:#8B949E">Division Detail</div>
+  </div>
+  <div class="div-pills">
+    <span class="pill" style="color:#34D399;border-color:#34D399">HO 9.35</span>
+    <span class="pill" style="color:#38BDF8;border-color:#38BDF8">SPV 9.54</span>
+    <span class="pill" style="color:#34D399;border-color:#34D399">Excellent</span>
+  </div>
+</div>
+<div class="g2">
+  
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Asset-Level Ratings</div><div class="cc-sub">HO vs SPV</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="asset_RDW" height="260"></canvas></div>
+</div>
+  
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Monthly Trend</div><div class="cc-sub">HO & SPV over time</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="dtrd_RDW" height="260"></canvas></div>
+</div>
+</div>
+<hr class="sdiv"></div>
+<div class="page" id="page_div_STR">
+<div class="div-hdr">
+  <span class="div-icon">🏗️</span>
+  <div>
+    <div class="div-title-text">Structures</div>
+    <div style="font-size:.74rem;color:#8B949E">Division Detail</div>
+  </div>
+  <div class="div-pills">
+    <span class="pill" style="color:#34D399;border-color:#34D399">HO 9.45</span>
+    <span class="pill" style="color:#38BDF8;border-color:#38BDF8">SPV 9.42</span>
+    <span class="pill" style="color:#34D399;border-color:#34D399">Excellent</span>
+  </div>
+</div>
+<div class="g2">
+  
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Asset-Level Ratings</div><div class="cc-sub">HO vs SPV</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="asset_STR" height="260"></canvas></div>
+</div>
+  
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Monthly Trend</div><div class="cc-sub">HO & SPV over time</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="dtrd_STR" height="260"></canvas></div>
+</div>
+</div>
+<hr class="sdiv"></div>
+<div class="page" id="page_div_RSF">
+<div class="div-hdr">
+  <span class="div-icon">🚧</span>
+  <div>
+    <div class="div-title-text">Road Signage & Furniture</div>
+    <div style="font-size:.74rem;color:#8B949E">Division Detail</div>
+  </div>
+  <div class="div-pills">
+    <span class="pill" style="color:#34D399;border-color:#34D399">HO 9.63</span>
+    <span class="pill" style="color:#38BDF8;border-color:#38BDF8">SPV 9.63</span>
+    <span class="pill" style="color:#34D399;border-color:#34D399">Excellent</span>
+  </div>
+</div>
+<div class="g2">
+  
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Asset-Level Ratings</div><div class="cc-sub">HO vs SPV</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="asset_RSF" height="260"></canvas></div>
+</div>
+  
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Monthly Trend</div><div class="cc-sub">HO & SPV over time</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="dtrd_RSF" height="260"></canvas></div>
+</div>
+</div>
+<hr class="sdiv"></div>
+<div class="page" id="page_div_PRF">
+<div class="div-hdr">
+  <span class="div-icon">🏢</span>
+  <div>
+    <div class="div-title-text">Project Facilities</div>
+    <div style="font-size:.74rem;color:#8B949E">Division Detail</div>
+  </div>
+  <div class="div-pills">
+    <span class="pill" style="color:#F87171;border-color:#F87171">HO 6.96</span>
+    <span class="pill" style="color:#38BDF8;border-color:#38BDF8">SPV 7.28</span>
+    <span class="pill" style="color:#F87171;border-color:#F87171">Fair</span>
+  </div>
+</div>
+<div class="g2">
+  
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Asset-Level Ratings</div><div class="cc-sub">HO vs SPV</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="asset_PRF" height="260"></canvas></div>
+</div>
+  
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Monthly Trend</div><div class="cc-sub">HO & SPV over time</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="dtrd_PRF" height="260"></canvas></div>
+</div>
+</div>
+<hr class="sdiv"></div>
+<div class="page" id="page_div_LND">
+<div class="div-hdr">
+  <span class="div-icon">🌿</span>
+  <div>
+    <div class="div-title-text">Landscaping</div>
+    <div style="font-size:.74rem;color:#8B949E">Division Detail</div>
+  </div>
+  <div class="div-pills">
+    <span class="pill" style="color:#F87171;border-color:#F87171">HO 6.67</span>
+    <span class="pill" style="color:#38BDF8;border-color:#38BDF8">SPV 6.67</span>
+    <span class="pill" style="color:#F87171;border-color:#F87171">Fair</span>
+  </div>
+</div>
+<div class="g2">
+  
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Asset-Level Ratings</div><div class="cc-sub">HO vs SPV</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="asset_LND" height="260"></canvas></div>
+</div>
+  
+<div class="cc">
+  <div class="cc-hdr">
+    <div class="cc-bar"></div>
+    <div><div class="cc-title">Monthly Trend</div><div class="cc-sub">HO & SPV over time</div></div>
+  </div>
+  <div class="cc-wrap"><canvas id="dtrd_LND" height="260"></canvas></div>
+</div>
+</div>
+<hr class="sdiv"></div>
+
+
+<footer class="footer">
+  Cube Highways Technologies Pvt. Ltd. &nbsp;|&nbsp; Confidential &nbsp;|&nbsp;
+  BWHPL Technical Audit — February 2026 &nbsp;|&nbsp; Generated by Audit Report Engine
+</footer>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+const BG_PAGE  = '#0D1117';
+const BG_CARD  = '#161B22';
+const BG_INNER = '#1C2333';
+const GRID     = '#21262D';
+const BORDER   = '#30363D';
+const MUTED    = '#8B949E';
+const TEXT     = '#E6EDF3';
+const CYAN     = '#38BDF8';
+const CORAL    = '#FB7185';
+const GREEN    = '#34D399';
+const AMBER    = '#FBBF24';
+const RED      = '#F87171';
+
+// ── Chart.js global defaults ───────────────────────────────────────────────
+Chart.defaults.color = MUTED;
+Chart.defaults.font.family = "Inter,'Segoe UI',system-ui,sans-serif";
+Chart.defaults.font.size   = 11;
+
+// ── Shared helpers ─────────────────────────────────────────────────────────
+function baseScales(yMin, yMax) {
+  return {
+    x: { grid:{color:GRID,lineWidth:.5}, ticks:{color:MUTED}, border:{color:GRID} },
+    y: { min:yMin, max:yMax,
+          grid:{color:GRID,lineWidth:.5}, ticks:{color:MUTED}, border:{color:'transparent'} },
+  };
+}
+function baseLegend(pos) {
+  pos = pos || 'bottom';
+  return { position:pos, labels:{color:MUTED,boxWidth:12,padding:16,font:{size:11}} };
+}
+
+// ── Value-label plugin (top of each bar / data point) ─────────────────────
+const valueLabelPlugin = {
+  id:'valueLabels',
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx;
+    chart.data.datasets.forEach(function(ds,di) {
+      var meta = chart.getDatasetMeta(di);
+      if (meta.hidden) return;
+      meta.data.forEach(function(el,i) {
+        var val = ds.data[i];
+        if (val == null || val === 0) return;
+        var pos = el.tooltipPosition();
+        var isHBar = chart.config.options && chart.config.options.indexAxis === 'y';
+        ctx.save();
+        ctx.font = 'bold 9.5px Inter,sans-serif';
+        ctx.fillStyle = (Array.isArray(ds.borderColor) ? ds.borderColor[0] : ds.borderColor) || MUTED;
+        if (isHBar) {
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText((+val).toFixed(2), pos.x + 5, pos.y);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText((+val).toFixed(1), pos.x, pos.y - 4);
+        }
+        ctx.restore();
+      });
+    });
+  }
+};
+Chart.register(valueLabelPlugin);
+
+// ── Factory ───────────────────────────────────────────────────────────────
+function makeChart(id, type, chartData, options) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  new Chart(el.getContext('2d'), { type:type, data:chartData, options:options });
+}
+
+// ── Tab navigation ─────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-tab').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.nav-tab').forEach(function(b){ b.classList.remove('active'); });
+    document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+    btn.classList.add('active');
+    var el = document.getElementById('page_' + btn.dataset.page);
+    if (el) el.classList.add('active');
+  });
+});
+
+// ── Initialise all charts (AFTER constants defined) ────────────────────────
+
+  makeChart('proj_trend','line',
+    {labels:["Apr '25", "May '25", "Jun '25", "Jul '25", "Aug '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25", "Jan '26", "Feb '26"],datasets:[{label:'HO Rating',data:[9.96, 9.93, 9.57, 9.82, 8.55, 9.18, 9.18, 9.19, 9.14, 9.22, 9.35],borderColor:CYAN,backgroundColor:'rgba(56,189,248,.08)',pointBackgroundColor:BG_CARD,pointBorderColor:CYAN,pointBorderWidth:2.5,pointRadius:5,tension:.35,fill:true,borderWidth:2.5}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(7.950000000000001,10.760000000000002),
+      plugins:{legend:baseLegend()},
+      interaction:{mode:'index',intersect:false}});
+
+  makeChart('cat_bar','bar',
+    {labels:["Roadway", "Structures", "Road Signage & Furniture", "Project Facilities", "Landscaping"],datasets:[{label:'HO Rating',data:[9.35, 9.45, 9.63, 6.96, 6.67],backgroundColor:["#34D399", "#34D399", "#34D399", "#F87171", "#F87171"],borderColor:["#34D399", "#34D399", "#34D399", "#F87171", "#F87171"],borderWidth:1.5,borderRadius:5}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()}});
+
+  makeChart('donut','doughnut',
+    {labels:['Rating 10','Rating 5','Rating 1'],datasets:[{data:[5485,270,286],backgroundColor:[GREEN,AMBER,RED],borderColor:BG_CARD,borderWidth:3,hoverOffset:8}]},
+    {responsive:true,maintainAspectRatio:true,cutout:'62%',
+      plugins:{legend:baseLegend(),
+        tooltip:{callbacks:{label:function(c){
+          var t=c.dataset.data.reduce(function(a,b){return a+b},0);
+          return ' '+c.label+': '+c.parsed.toLocaleString()+' ('+(c.parsed/t*100).toFixed(1)+'%)';
+        }}}}});
+
+  makeChart('divergence','bar',
+    {labels:["Roadway", "Structures", "Road Signage & Furniture", "Project Facilities", "Landscaping"],datasets:[{label:'SPV − HO',data:[0.19, -0.03, 0.0, 0.32, 0.0],backgroundColor:["#34D399", "#F87171", "#34D399", "#34D399", "#34D399"],borderRadius:4,borderSkipped:false}]},
+    {indexAxis:'y',responsive:true,maintainAspectRatio:true,
+      scales:{
+        x:{grid:{color:GRID},ticks:{color:MUTED},border:{color:GRID}},
+        y:{grid:{display:false},ticks:{color:MUTED},border:{color:'transparent'}}},
+      plugins:{legend:{display:false}}});
+
+  makeChart('multi_trend','line',
+    {labels:["Apr '25", "May '25", "Jun '25", "Jul '25", "Aug '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25", "Jan '26", "Feb '26"],datasets:[{label:"Roadway",data:[10.0, 9.87, 9.85, 9.6, 9.02, 9.17, 8.68, 9.09, 9.23, 9.58, 9.35],borderColor:'#38BDF8',backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:'#38BDF8',pointBorderWidth:2,pointRadius:4,tension:.35,borderWidth:2},{label:"Structures",data:[9.88, 9.99, 9.36, 9.65, 8.96, 8.99, 8.65, 8.95, 9.1, 9.34, 9.45],borderColor:'#FB7185',backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:'#FB7185',pointBorderWidth:2,pointRadius:4,tension:.35,borderWidth:2},{label:"Road Signage & Furniture",data:[9.97, 9.82, 9.27, 9.3, 9.38, 9.2, 9.24, 9.63],borderColor:'#34D399',backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:'#34D399',pointBorderWidth:2,pointRadius:4,tension:.35,borderWidth:2},{label:"Project Facilities",data:[9.93, 7.77, 8.92, 9.17, 9.41, 9.0, 6.96],borderColor:'#FBBF24',backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:'#FBBF24',pointBorderWidth:2,pointRadius:4,tension:.35,borderWidth:2},{label:"Landscaping",data:[10.0, 9.22, 9.13, 9.78, 3.87, 4.61, 7.66, 5.12, 3.92, 6.82, 6.67],borderColor:'#A78BFA',backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:'#A78BFA',pointBorderWidth:2,pointRadius:4,tension:.35,borderWidth:2},{label:"ATMS",data:[10.0, 10.0, 10.0, 10.0, 8.11, 10.0],borderColor:'#2DD4BF',backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:'#2DD4BF',pointBorderWidth:2,pointRadius:4,tension:.35,borderWidth:2}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()},
+      interaction:{mode:'index',intersect:false}});
+
+  makeChart('proj_trend2','line',
+    {labels:["Apr '25", "May '25", "Jun '25", "Jul '25", "Aug '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25", "Jan '26", "Feb '26"],datasets:[{label:'HO Rating',data:[9.96, 9.93, 9.57, 9.82, 8.55, 9.18, 9.18, 9.19, 9.14, 9.22, 9.35],borderColor:CYAN,backgroundColor:'rgba(56,189,248,.08)',pointBackgroundColor:BG_CARD,pointBorderColor:CYAN,pointBorderWidth:2.5,pointRadius:5,tension:.35,fill:true,borderWidth:2.5},{label:'SPV Rating',data:[9.96, 9.94, 9.53, 9.82, 8.93, 9.22, 9.26, 9.29, 9.17, 9.18, 9.4],borderColor:CORAL,backgroundColor:'rgba(251,113,133,.08)',pointBackgroundColor:BG_CARD,pointBorderColor:CORAL,pointBorderWidth:2.5,pointRadius:5,tension:.35,fill:false,borderDash:[5,3],borderWidth:2}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(7.950000000000001,10.760000000000002),
+      plugins:{legend:baseLegend()},
+      interaction:{mode:'index',intersect:false}});
+
+  makeChart('asset_RDW','bar',
+    {labels:["Drainage", "Embankment", "Kerb", "Pavement", "Shoulder"],datasets:[{label:'HO',data:[8.28, 9.98, 8.94, 9.92, 9.65],backgroundColor:'rgba(56,189,248,.75)',borderColor:CYAN,borderWidth:1.5,borderRadius:4},{label:'SPV',data:[9.26, 9.92, 8.94, 9.92, 9.65],backgroundColor:'rgba(251,113,133,.75)',borderColor:CORAL,borderWidth:1.5,borderRadius:4}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()}});
+
+  makeChart('dtrd_RDW','line',
+    {labels:["Apr '25", "May '25", "Jun '25", "Jul '25", "Aug '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25", "Jan '26", "Feb '26"],datasets:[{label:'HO',data:[10.0, 9.87, 9.85, 9.6, 9.02, 9.17, 8.68, 9.09, 9.23, 9.58, 9.35],borderColor:CYAN,backgroundColor:'rgba(56,189,248,.08)',pointBackgroundColor:BG_CARD,pointBorderColor:CYAN,pointBorderWidth:2,pointRadius:4,tension:.35,fill:true,borderWidth:2},{label:'SPV',data:[9.98, 9.84, 9.77, 9.67, 9.36, 9.2, 9.43, 9.35, 9.15, 9.61, 9.54],borderColor:CORAL,backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:CORAL,pointBorderWidth:2,pointRadius:4,tension:.35,fill:false,borderDash:[5,3],borderWidth:1.8}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()},
+      interaction:{mode:'index',intersect:false}});
+
+  makeChart('asset_STR','bar',
+    {labels:["Approach Settlements", "Clearance of Vent", "Object Hazard Marker", "Quadrant Pitching", "Rigid Crash Barriers", "Stagnation Rain Water", "Structure Numbering", "Wearing Coat on Deck"],datasets:[{label:'HO',data:[10.0, 9.67, 9.88, 8.96, 9.96, 10.0, 5.48, 10.0],backgroundColor:'rgba(56,189,248,.75)',borderColor:CYAN,borderWidth:1.5,borderRadius:4},{label:'SPV',data:[10.0, 9.24, 9.88, 8.96, 9.96, 10.0, 5.48, 10.0],backgroundColor:'rgba(251,113,133,.75)',borderColor:CORAL,borderWidth:1.5,borderRadius:4}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()}});
+
+  makeChart('dtrd_STR','line',
+    {labels:["Apr '25", "May '25", "Jun '25", "Jul '25", "Aug '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25", "Jan '26", "Feb '26"],datasets:[{label:'HO',data:[9.88, 9.99, 9.36, 9.65, 8.96, 8.99, 8.65, 8.95, 9.1, 9.34, 9.45],borderColor:CYAN,backgroundColor:'rgba(56,189,248,.08)',pointBackgroundColor:BG_CARD,pointBorderColor:CYAN,pointBorderWidth:2,pointRadius:4,tension:.35,fill:true,borderWidth:2},{label:'SPV',data:[9.89, 10.0, 9.3, 9.67, 9.43, 9.31, 9.02, 9.2, 9.23, 9.11, 9.42],borderColor:CORAL,backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:CORAL,pointBorderWidth:2,pointRadius:4,tension:.35,fill:false,borderDash:[5,3],borderWidth:1.8}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()},
+      interaction:{mode:'index',intersect:false}});
+
+  makeChart('asset_RSF','bar',
+    {labels:["Delineators", "GRD", "Hectometer Stones", "Lightings", "Kilometer Stones", "Pavement Markings", "Signages", "SRB", "Traffic Blinkers"],datasets:[{label:'HO',data:[10.0, 10.0, 9.09, 9.98, 9.32, 9.62, 9.37, 10.0, 8.91],backgroundColor:'rgba(56,189,248,.75)',borderColor:CYAN,borderWidth:1.5,borderRadius:4},{label:'SPV',data:[10.0, 10.0, 9.09, 9.98, 9.32, 9.62, 9.37, 10.0, 8.91],backgroundColor:'rgba(251,113,133,.75)',borderColor:CORAL,borderWidth:1.5,borderRadius:4}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()}});
+
+  makeChart('dtrd_RSF','line',
+    {labels:["Apr '25", "Jul '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25", "Jan '26", "Feb '26"],datasets:[{label:'HO',data:[9.97, 9.82, 9.27, 9.3, 9.38, 9.2, 9.24, 9.63],borderColor:CYAN,backgroundColor:'rgba(56,189,248,.08)',pointBackgroundColor:BG_CARD,pointBorderColor:CYAN,pointBorderWidth:2,pointRadius:4,tension:.35,fill:true,borderWidth:2},{label:'SPV',data:[9.97, 9.82, 9.27, 9.3, 9.38, 9.2, 9.24, 9.63],borderColor:CORAL,backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:CORAL,pointBorderWidth:2,pointRadius:4,tension:.35,fill:false,borderDash:[5,3],borderWidth:1.8}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()},
+      interaction:{mode:'index',intersect:false}});
+
+  makeChart('asset_PRF','bar',
+    {labels:["Bus Bay", "TRB"],datasets:[{label:'HO',data:[8.93, 5.0],backgroundColor:'rgba(56,189,248,.75)',borderColor:CYAN,borderWidth:1.5,borderRadius:4},{label:'SPV',data:[9.55, 5.0],backgroundColor:'rgba(251,113,133,.75)',borderColor:CORAL,borderWidth:1.5,borderRadius:4}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()}});
+
+  makeChart('dtrd_PRF','line',
+    {labels:["Jun '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25", "Jan '26", "Feb '26"],datasets:[{label:'HO',data:[9.93, 7.77, 8.92, 9.17, 9.41, 9.0, 6.96],borderColor:CYAN,backgroundColor:'rgba(56,189,248,.08)',pointBackgroundColor:BG_CARD,pointBorderColor:CYAN,pointBorderWidth:2,pointRadius:4,tension:.35,fill:true,borderWidth:2},{label:'SPV',data:[9.98, 9.1, 10.0, 10.0, 9.69, 9.51, 7.28],borderColor:CORAL,backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:CORAL,pointBorderWidth:2,pointRadius:4,tension:.35,fill:false,borderDash:[5,3],borderWidth:1.8}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()},
+      interaction:{mode:'index',intersect:false}});
+
+  makeChart('asset_LND','bar',
+    {labels:["Median", "Row"],datasets:[{label:'HO',data:[5.29, 9.9],backgroundColor:'rgba(56,189,248,.75)',borderColor:CYAN,borderWidth:1.5,borderRadius:4},{label:'SPV',data:[5.29, 9.9],backgroundColor:'rgba(251,113,133,.75)',borderColor:CORAL,borderWidth:1.5,borderRadius:4}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()}});
+
+  makeChart('dtrd_LND','line',
+    {labels:["Apr '25", "May '25", "Jun '25", "Jul '25", "Aug '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25", "Jan '26", "Feb '26"],datasets:[{label:'HO',data:[10.0, 9.22, 9.13, 9.78, 3.87, 4.61, 7.66, 5.12, 3.92, 6.82, 6.67],borderColor:CYAN,backgroundColor:'rgba(56,189,248,.08)',pointBackgroundColor:BG_CARD,pointBorderColor:CYAN,pointBorderWidth:2,pointRadius:4,tension:.35,fill:true,borderWidth:2},{label:'SPV',data:[10.0, 9.22, 9.13, 9.78, 3.87, 4.61, 7.66, 5.12, 3.92, 6.82, 6.67],borderColor:CORAL,backgroundColor:'transparent',pointBackgroundColor:BG_CARD,pointBorderColor:CORAL,pointBorderWidth:2,pointRadius:4,tension:.35,fill:false,borderDash:[5,3],borderWidth:1.8}]},
+    {responsive:true,maintainAspectRatio:true,
+      scales:baseScales(0,11),
+      plugins:{legend:baseLegend()},
+      interaction:{mode:'index',intersect:false}});
+</script>
+</body>
+</html>
